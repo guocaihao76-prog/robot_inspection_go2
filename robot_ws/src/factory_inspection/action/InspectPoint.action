@@ -1,0 +1,10 @@
+string task_id
+string point_id
+string device_id
+geometry_msgs/PoseStamped pose
+---
+string window_id
+string observation_json
+string detail
+---
+string stage

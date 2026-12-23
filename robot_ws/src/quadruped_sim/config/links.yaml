@@ -1,0 +1,27 @@
+/**:
+  ros__parameters:
+    links_map:
+      base: base_link
+      left_front:
+        - fl_abduction_link
+        - fl_thigh_link
+        - fl_shank_link
+        - fl_foot_link
+
+      right_front:
+        - fr_abduction_link
+        - fr_thigh_link
+        - fr_shank_link
+        - fr_foot_link
+
+      left_hind:
+        - rl_abduction_link
+        - rl_thigh_link
+        - rl_shank_link
+        - rl_foot_link
+
+      right_hind:
+        - rr_abduction_link
+        - rr_thigh_link
+        - rr_shank_link
+        - rr_foot_link

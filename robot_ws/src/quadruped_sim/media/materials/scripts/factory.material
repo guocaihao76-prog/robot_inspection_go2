@@ -1,0 +1,60 @@
+material Factory/Floor
+{
+  technique
+  {
+    pass
+    {
+      texture_unit { texture floor_concrete.png }
+    }
+  }
+}
+material Factory/Wall
+{
+  technique
+  {
+    pass
+    {
+      texture_unit { texture wall.png }
+    }
+  }
+}
+material Factory/Shelf
+{
+  technique
+  {
+    pass
+    {
+      texture_unit { texture shelf.png }
+    }
+  }
+}
+material Factory/Pillar
+{
+  technique
+  {
+    pass
+    {
+      texture_unit { texture pillar.png }
+    }
+  }
+}
+material Factory/Machine
+{
+  technique
+  {
+    pass
+    {
+      texture_unit { texture machine.png }
+    }
+  }
+}
+material Factory/Crate
+{
+  technique
+  {
+    pass
+    {
+      texture_unit { texture crate.png }
+    }
+  }
+}

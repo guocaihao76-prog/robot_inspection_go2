@@ -1,0 +1,26 @@
+/**:
+  ros__parameters:
+    joints_map:
+      left_front:
+        - fl_abduction_joint
+        - fl_hip_joint
+        - fl_knee_joint
+        - fl_foot_joint
+
+      right_front:
+        - fr_abduction_joint
+        - fr_hip_joint
+        - fr_knee_joint
+        - fr_foot_joint
+
+      left_hind:
+        - rl_abduction_joint
+        - rl_hip_joint
+        - rl_knee_joint
+        - rl_foot_joint
+
+      right_hind:
+        - rr_abduction_joint
+        - rr_hip_joint
+        - rr_knee_joint
+        - rr_foot_joint

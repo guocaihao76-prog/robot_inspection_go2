@@ -1,0 +1,4 @@
+string window_id
+---
+string status
+string observation_json

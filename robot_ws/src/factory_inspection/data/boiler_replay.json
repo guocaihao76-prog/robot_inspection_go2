@@ -1,0 +1,9 @@
+{
+  "fixtureId": "boiler-1-demo-v1",
+  "deviceId": "f1",
+  "pointId": "pt-boiler-1",
+  "provenance": "synthetic_replay",
+  "sound": {"azimuthDeg": -12.4, "rms": 0.18},
+  "light": {"eventCount": 183},
+  "thermal": {"peakC": 89.2, "warningThresholdC": 92.0}
+}

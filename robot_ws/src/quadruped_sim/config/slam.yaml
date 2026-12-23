@@ -1,0 +1,54 @@
+# slam_toolbox 在线建图配置（四足 + 360° 激光雷达）
+slam_toolbox:
+  ros__parameters:
+    use_sim_time: true
+
+    # 坐标系
+    odom_frame: odom
+    map_frame: map
+    base_frame: base_footprint
+    scan_topic: /scan
+
+    # 模式
+    mode: mapping
+    map_file_name: ""
+    map_start_at_dock: false
+
+    # 雷达量程（比传感器最大值小一点，边缘数据不可靠）
+    max_laser_range: 11.0
+    minimum_time_interval: 0.2
+    # 虚拟机实时率约 0.5，TF 查询超时要放宽，否则快速旋转时扫帧被丢弃
+    transform_timeout: 1.0
+    tf_buffer_duration: 30.0
+    transform_publish_period: 0.05
+
+    # 建图参数（机器人慢，阈值放低一点；旋转时也需要密集的关键帧来抑制漂移）
+    resolution: 0.05
+    minimum_travel_distance: 0.05
+    minimum_travel_heading: 0.05
+    map_update_interval: 1.0
+
+    # 回环与匹配
+    do_loop_closing: true
+    loop_search_maximum_distance: 10.0
+    # 惩罚越小，匹配器越积极地修正里程计误差（腿部里程计旋转误差大）
+    distance_variance_penalty: 0.3
+    angle_variance_penalty: 0.5
+    scan_buffer_size: 10
+    scan_buffer_maximum_scan_distance: 10.0
+    link_match_minimum_response_fine: 0.1
+    link_scan_maximum_distance: 1.5
+    loop_match_minimum_chain_size: 10
+    loop_match_maximum_variance_coarse: 3.0
+    loop_match_minimum_response_coarse: 0.35
+    loop_match_minimum_response_fine: 0.45
+
+    # Ceres 优化；搜索窗口放大一倍以容忍腿部里程计的旋转误差
+    correlation_search_space_dimension: 1.0
+    correlation_search_space_resolution: 0.01
+    correlation_search_space_smear_deviation: 0.1
+    coarse_search_resolution_offset: 10.0
+    coarse_angle_resolution: 0.002
+    minimum_angle_penalty: 0.9
+    minimum_distance_penalty: 0.5
+    use_response_expansion: true

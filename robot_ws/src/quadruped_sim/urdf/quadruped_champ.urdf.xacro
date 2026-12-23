@@ -1,0 +1,309 @@
+<?xml version="1.0"?>
+<robot name="quadruped" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- ============ 尺寸参数 ============ -->
+  <xacro:property name="base_len" value="0.60"/>
+  <xacro:property name="base_wid" value="0.30"/>
+  <xacro:property name="base_hgt" value="0.12"/>
+  <xacro:property name="thigh_len" value="0.25"/>
+  <xacro:property name="shank_len" value="0.25"/>
+  <xacro:property name="leg_x" value="0.25"/>
+  <xacro:property name="leg_y" value="0.18"/>
+
+  <!-- ============ 惯量宏 ============ -->
+  <xacro:macro name="box_inertial" params="mass x y z">
+    <inertial>
+      <mass value="${mass}"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <inertia ixx="${mass*(y*y+z*z)/12.0}" ixy="0.0" ixz="0.0"
+               iyy="${mass*(x*x+z*z)/12.0}" iyz="0.0"
+               izz="${mass*(x*x+y*y)/12.0}"/>
+    </inertial>
+  </xacro:macro>
+
+  <!-- ============ 机体 ============ -->
+  <link name="base_link">
+    <visual>
+      <geometry><box size="${base_len} ${base_wid} ${base_hgt}"/></geometry>
+      <material name="orange"><color rgba="0.9 0.4 0.1 1.0"/></material>
+    </visual>
+    <collision>
+      <geometry><box size="${base_len} ${base_wid} ${base_hgt}"/></geometry>
+    </collision>
+    <xacro:box_inertial mass="8.0" x="${base_len}" y="${base_wid}" z="${base_hgt}"/>
+  </link>
+
+  <!-- ============ 激光雷达（360°，机体顶部） ============ -->
+  <joint name="lidar_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="lidar_link"/>
+    <origin xyz="0 0 ${base_hgt/2.0 + 0.06}" rpy="0 0 0"/>
+  </joint>
+  <link name="lidar_link">
+    <visual>
+      <geometry><cylinder radius="0.045" length="0.06"/></geometry>
+      <material name="dark"><color rgba="0.15 0.15 0.18 1.0"/></material>
+    </visual>
+    <inertial>
+      <mass value="0.1"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <inertia ixx="0.00005" ixy="0.0" ixz="0.0"
+               iyy="0.00005" iyz="0.0" izz="0.00005"/>
+    </inertial>
+  </link>
+
+  <!-- ============ 深度相机（前向，8m 量程） ============ -->
+  <joint name="depth_camera_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="depth_camera_link"/>
+    <origin xyz="${base_len/2.0} 0 0.02" rpy="0 0 0"/>
+  </joint>
+  <link name="depth_camera_link">
+    <visual>
+      <geometry><box size="0.06 0.12 0.03"/></geometry>
+      <material name="dark"><color rgba="0.15 0.15 0.18 1.0"/></material>
+    </visual>
+    <inertial>
+      <mass value="0.05"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <inertia ixx="0.00001" ixy="0.0" ixz="0.0"
+               iyy="0.00001" iyz="0.0" izz="0.00001"/>
+    </inertial>
+  </link>
+
+  <!-- ============ 腿宏：髋外展 + 髋俯仰 + 膝（CHAMP 3 DOF/腿 约定） ============ -->
+  <xacro:macro name="leg" params="prefix px py">
+    <!-- 髋外展关节（abduction，绕 x 轴） -->
+    <joint name="${prefix}_abduction_joint" type="revolute">
+      <parent link="base_link"/>
+      <child link="${prefix}_abduction_link"/>
+      <origin xyz="${px} ${py} ${-base_hgt/2.0}" rpy="0 0 0"/>
+      <axis xyz="1 0 0"/>
+      <limit lower="-0.6" upper="0.6" effort="30.0" velocity="8.0"/>
+      <dynamics damping="0.5" friction="0.1"/>
+    </joint>
+    <link name="${prefix}_abduction_link">
+      <visual>
+        <geometry><cylinder radius="0.04" length="0.06"/></geometry>
+        <material name="grey"><color rgba="0.55 0.55 0.6 1.0"/></material>
+      </visual>
+      <collision>
+        <geometry><cylinder radius="0.04" length="0.06"/></geometry>
+      </collision>
+      <inertial>
+        <mass value="0.1"/>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <inertia ixx="0.0001" ixy="0.0" ixz="0.0"
+                 iyy="0.0001" iyz="0.0" izz="0.0001"/>
+      </inertial>
+    </link>
+
+    <!-- 髋关节（俯仰） -->
+    <joint name="${prefix}_hip_joint" type="revolute">
+      <parent link="${prefix}_abduction_link"/>
+      <child link="${prefix}_thigh_link"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+      <limit lower="-1.2" upper="1.2" effort="30.0" velocity="8.0"/>
+      <dynamics damping="0.5" friction="0.1"/>
+    </joint>
+    <link name="${prefix}_thigh_link">
+      <visual>
+        <origin xyz="0 0 ${-thigh_len/2.0}"/>
+        <geometry><box size="0.05 0.05 ${thigh_len}"/></geometry>
+        <material name="grey"><color rgba="0.55 0.55 0.6 1.0"/></material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 ${-thigh_len/2.0}"/>
+        <geometry><box size="0.05 0.05 ${thigh_len}"/></geometry>
+      </collision>
+      <xacro:box_inertial mass="0.5" x="0.05" y="0.05" z="${thigh_len}"/>
+    </link>
+
+    <!-- 膝关节（俯仰） -->
+    <joint name="${prefix}_knee_joint" type="revolute">
+      <parent link="${prefix}_thigh_link"/>
+      <child link="${prefix}_shank_link"/>
+      <origin xyz="0 0 ${-thigh_len}" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+      <limit lower="-1.5" upper="1.5" effort="30.0" velocity="8.0"/>
+      <dynamics damping="0.5" friction="0.1"/>
+    </joint>
+    <link name="${prefix}_shank_link">
+      <visual>
+        <origin xyz="0 0 ${-shank_len/2.0}"/>
+        <geometry><box size="0.04 0.04 ${shank_len}"/></geometry>
+        <material name="dark"><color rgba="0.2 0.2 0.25 1.0"/></material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 ${-shank_len/2.0}"/>
+        <geometry><box size="0.04 0.04 ${shank_len}"/></geometry>
+      </collision>
+      <xacro:box_inertial mass="0.3" x="0.04" y="0.04" z="${shank_len}"/>
+    </link>
+
+    <!-- 足底（固定关节，CHAMP links_map 的第 4 个 link） -->
+    <joint name="${prefix}_foot_joint" type="fixed">
+      <parent link="${prefix}_shank_link"/>
+      <child link="${prefix}_foot_link"/>
+      <origin xyz="0 0 ${-shank_len}" rpy="0 0 0"/>
+    </joint>
+    <link name="${prefix}_foot_link">
+      <visual>
+        <geometry><sphere radius="0.03"/></geometry>
+        <material name="dark"><color rgba="0.2 0.2 0.25 1.0"/></material>
+      </visual>
+      <collision>
+        <geometry><sphere radius="0.03"/></geometry>
+      </collision>
+      <inertial>
+        <mass value="0.05"/>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <inertia ixx="0.00002" ixy="0.0" ixz="0.0"
+                 iyy="0.00002" iyz="0.0" izz="0.00002"/>
+      </inertial>
+    </link>
+    <gazebo reference="${prefix}_foot_link">
+      <mu1>1.5</mu1>
+      <mu2>1.5</mu2>
+    </gazebo>
+  </xacro:macro>
+
+  <!-- ============ 四条腿：fl=前左 fr=前右 rl=后左 rr=后右 ============ -->
+  <xacro:leg prefix="fl" px="${ leg_x}" py="${ leg_y}"/>
+  <xacro:leg prefix="fr" px="${ leg_x}" py="${-leg_y}"/>
+  <xacro:leg prefix="rl" px="${-leg_x}" py="${ leg_y}"/>
+  <xacro:leg prefix="rr" px="${-leg_x}" py="${-leg_y}"/>
+
+  <!-- ============ Gazebo 关节位置控制器（每个关节一个） ============ -->
+  <xacro:macro name="joint_position_controller" params="joint">
+    <gazebo>
+      <plugin filename="gz-sim-joint-position-controller-system"
+              name="gz::sim::systems::JointPositionController">
+        <joint_name>${joint}</joint_name>
+        <topic>/model/quadruped/joint/${joint}/cmd_pos</topic>
+        <p_gain>100.0</p_gain>
+        <i_gain>10.0</i_gain>
+        <d_gain>1.0</d_gain>
+      </plugin>
+    </gazebo>
+  </xacro:macro>
+
+  <xacro:joint_position_controller joint="fl_abduction_joint"/>
+  <xacro:joint_position_controller joint="fl_hip_joint"/>
+  <xacro:joint_position_controller joint="fl_knee_joint"/>
+  <xacro:joint_position_controller joint="fr_abduction_joint"/>
+  <xacro:joint_position_controller joint="fr_hip_joint"/>
+  <xacro:joint_position_controller joint="fr_knee_joint"/>
+  <xacro:joint_position_controller joint="rl_abduction_joint"/>
+  <xacro:joint_position_controller joint="rl_hip_joint"/>
+  <xacro:joint_position_controller joint="rl_knee_joint"/>
+  <xacro:joint_position_controller joint="rr_abduction_joint"/>
+  <xacro:joint_position_controller joint="rr_hip_joint"/>
+  <xacro:joint_position_controller joint="rr_knee_joint"/>
+
+  <!-- ============ IMU 传感器（安装在机体质心） ============ -->
+  <gazebo reference="base_link">
+    <sensor name="imu_sensor" type="imu">
+      <always_on>true</always_on>
+      <update_rate>100</update_rate>
+      <topic>imu/data</topic>
+    </sensor>
+  </gazebo>
+
+  <!-- ============ 激光雷达传感器（360° 水平扫描，gpu_lidar，ogre1 下可用） ============ -->
+  <gazebo reference="base_link">
+    <sensor name="lidar" type="gpu_lidar">
+      <pose>0 0 0.12 0 0 0</pose>
+      <always_on>true</always_on>
+      <update_rate>10</update_rate>
+      <topic>scan</topic>
+      <gz_frame_id>lidar_link</gz_frame_id>
+      <lidar>
+        <scan>
+          <horizontal>
+            <samples>360</samples>
+            <resolution>1</resolution>
+            <min_angle>-3.14159265</min_angle>
+            <max_angle>3.14159265</max_angle>
+          </horizontal>
+        </scan>
+        <range>
+          <min>0.15</min>
+          <max>12.0</max>
+          <resolution>0.01</resolution>
+        </range>
+      </lidar>
+    </sensor>
+  </gazebo>
+
+  <!-- ============ 深度相机（前向，量程 0.2~8m；用 rgbd_camera 类型，depth_camera 类型在此版本 gz 不发布图像） ============ -->
+  <gazebo reference="base_link">
+    <!-- rgbd_camera 在 ogre1 下挂在机器人上时 RGB 全黑，拆成 camera(RGB) + depth_camera(深度/点云) 两个传感器 -->
+    <sensor name="depth_camera_rgb" type="camera">
+      <pose>0.345 0 0.02 0 0 0</pose>
+      <always_on>true</always_on>
+      <update_rate>10</update_rate>
+      <topic>depth_camera/image</topic>
+      <gz_frame_id>depth_camera_link</gz_frame_id>
+      <camera>
+        <horizontal_fov>1.047</horizontal_fov>
+        <image>
+          <width>640</width>
+          <height>480</height>
+        </image>
+        <clip>
+          <near>0.2</near>
+          <far>8.0</far>
+        </clip>
+      </camera>
+    </sensor>
+    <sensor name="depth_camera" type="depth_camera">
+      <pose>0.345 0 0.02 0 0 0</pose>
+      <always_on>true</always_on>
+      <update_rate>10</update_rate>
+      <topic>depth_camera</topic>
+      <gz_frame_id>depth_camera_link</gz_frame_id>
+      <camera>
+        <horizontal_fov>1.047</horizontal_fov>
+        <image>
+          <width>640</width>
+          <height>480</height>
+        </image>
+        <clip>
+          <near>0.2</near>
+          <far>8.0</far>
+        </clip>
+      </camera>
+    </sensor>
+  </gazebo>
+
+  <!-- ============ 关节状态发布（供 robot_state_publisher / RViz 用） ============ -->
+  <gazebo>
+    <plugin filename="gz-sim-joint-state-publisher-system"
+            name="gz::sim::systems::JointStatePublisher">
+      <joint_name>fl_abduction_joint</joint_name>
+      <joint_name>fl_hip_joint</joint_name>
+      <joint_name>fl_knee_joint</joint_name>
+      <joint_name>fr_abduction_joint</joint_name>
+      <joint_name>fr_hip_joint</joint_name>
+      <joint_name>fr_knee_joint</joint_name>
+      <joint_name>rl_abduction_joint</joint_name>
+      <joint_name>rl_hip_joint</joint_name>
+      <joint_name>rl_knee_joint</joint_name>
+      <joint_name>rr_abduction_joint</joint_name>
+      <joint_name>rr_hip_joint</joint_name>
+      <joint_name>rr_knee_joint</joint_name>
+    </plugin>
+    <!-- 位姿真值发布：腿部里程计积分会随行走严重漂移（步幅-打滑耦合），
+         仿真里直接用 gz 真值做 odom->base_footprint，否则障碍标记错位、
+         代价地图被旧标记堆成大团 -->
+    <plugin filename="gz-sim-pose-publisher-system"
+            name="gz::sim::systems::PosePublisher">
+      <publish_model_pose>true</publish_model_pose>
+      <publish_link_pose>false</publish_link_pose>
+      <publish_frequency>50</publish_frequency>
+    </plugin>
+  </gazebo>
+
+</robot>
