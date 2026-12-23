@@ -1,12 +1,9 @@
 <!-- CODEX_VERSION_README:START -->
 
-# Class9 锅炉单测点巡检
+# 锅炉单测点巡检
 
-## 版本概览
 
-本版本从 Class9 课程工作目录隔离复制，接入锅炉测点 `pt-boiler-1` 和设备 `f1`。导航和定位在原四足仿真底座中运行。对准、声光热输入及判定使用明确标记的合成回放样本。目录复制的来源和回退目录见 `.codex-isolation.json`。
-
-## 原有结构
+## 结构
 
 Gazebo、CHAMP 和 ROS–Gazebo 桥接提供四足底座。主 Launch 启动在线 SLAM、Nav2 导航和探索。MQTT 桥将所有点位任务转成导航，导航成功后更新看板任务快照。
 
